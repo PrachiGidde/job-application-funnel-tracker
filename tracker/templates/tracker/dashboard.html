@@ -1,0 +1,67 @@
+{% extends 'tracker/base.html' %}
+{% block content %}
+<h1>Job Application Funnel</h1>
+
+<div class="funnel">
+  {% for stage, data in funnel.items %}
+  <div class="funnel-stage">
+    <div class="funnel-bar" style="width: {{ data.percentage }}%;">
+      {{ stage }} — {{ data.count }} ({{ data.percentage }}%)
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<p>⚠️ <strong>{{ followups.count }}</strong> application(s) need follow-up (Applied 7+ days ago, no response)</p>
+
+<a href="{% url 'add_application' %}" class="btn">+ Add Application</a>
+
+<h2>All Applications</h2>
+<input type="text" id="searchBox" placeholder="Search company or role...">
+<select id="statusFilter">
+  <option value="">All Statuses</option>
+  <option value="Applied">Applied</option>
+  <option value="Shortlisted">Shortlisted</option>
+  <option value="Interview">Interview</option>
+  <option value="Offer">Offer</option>
+  <option value="Rejected">Rejected</option>
+</select>
+
+<table id="appTable">
+  <thead>
+    <tr><th>Company</th><th>Role</th><th>Source</th><th>Applied On</th><th>Status</th><th>Flag</th><th>Actions</th></tr>
+  </thead>
+  <tbody>
+    {% for app in applications %}
+    <tr data-status="{{ app.status }}">
+      <td>{{ app.company }}</td>
+      <td>{{ app.role }}</td>
+      <td>{{ app.source }}</td>
+      <td>{{ app.date_applied }}</td>
+      <td><span class="badge badge-{{ app.status|lower }}">{{ app.status }}</span></td>
+      <td>{% if app.id in followup_ids %}<span class="followup">Follow up</span>{% endif %}</td>
+      <td>
+        <a href="{% url 'edit_application' app.pk %}">Edit</a> |
+        <a href="{% url 'delete_application' app.pk %}">Delete</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<script>
+function filterTable() {
+  const search = document.getElementById('searchBox').value.toLowerCase();
+  const status = document.getElementById('statusFilter').value;
+  document.querySelectorAll('#appTable tbody tr').forEach(row => {
+    const text = row.innerText.toLowerCase();
+    const rowStatus = row.dataset.status;
+    const matchesSearch = text.includes(search);
+    const matchesStatus = !status || rowStatus === status;
+    row.style.display = (matchesSearch && matchesStatus) ? '' : 'none';
+  });
+}
+document.getElementById('searchBox').addEventListener('input', filterTable);
+document.getElementById('statusFilter').addEventListener('change', filterTable);
+</script>
+{% endblock %}
